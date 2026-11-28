@@ -4,10 +4,14 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { friendlyAuthError } from "@/lib/auth/login-helpers";
+import { withOfflineFallback } from "@/lib/auth/offline-safe";
 import { signIn } from "./actions";
 
+const safeSignIn = withOfflineFallback(signIn, friendlyAuthError("fetch failed"));
+
 export function LoginForm() {
-  const [state, formAction, pending] = useActionState(signIn, { error: null });
+  const [state, formAction, pending] = useActionState(safeSignIn, { error: null });
 
   return (
     <form action={formAction} className="flex flex-col gap-5">

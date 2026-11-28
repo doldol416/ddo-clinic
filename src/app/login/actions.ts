@@ -23,6 +23,7 @@ export async function signIn(_prevState: LoginState, formData: FormData): Promis
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // "local" clears this device's login first, even with no internet.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
