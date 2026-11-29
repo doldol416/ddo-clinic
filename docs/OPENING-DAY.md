@@ -5,7 +5,7 @@ Things to do before the first real patient is registered.
 ## Supabase
 - [ ] Upgrade to **Pro** (daily backups, no auto-pause).
 - [ ] Turn on **leaked password protection** (Authentication → Attack Protection; Pro only).
-- [ ] Confirm **Allow new users to sign up** is still **off**.
+- [x] (29 Nov 2026) Confirm **Allow new users to sign up** is still **off**.
 - [x] (done 29 Nov 2026) Delete the three test accounts `test-admin@`, `test-doctor@`, `test-staff@ddoclinic.test`
       (Authentication → Users). Keep `ddostaff123@` and `guestdoctor@`.
 - [x] (done 29 Nov 2026 — all test data, test audit entries; numbers restarted) Remove the test patients and restart chart numbers at DDO-000001 (SQL Editor):
@@ -48,4 +48,4 @@ deleted now; to run the checks again, re-create them, then repeat the clean-up a
       They can no longer open anything. For the shared guest-doctor account, change its password instead.
 
 ## Privacy
-- [ ] Dr. Ocampo has approved the privacy notice text (`src/lib/patients/privacy-notice.ts`).
+- [x] (29 Nov 2026) Dr. Ocampo has approved the privacy notice text (`src/lib/patients/privacy-notice.ts`).

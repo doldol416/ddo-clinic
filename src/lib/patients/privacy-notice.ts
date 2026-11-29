@@ -1,4 +1,4 @@
-// DRAFT privacy notice — Dr. Ocampo must review and approve before go-live.
+// Privacy notice — approved by Dr. Ocampo on 29 Nov 2026. Changing the text? Bump the version.
 // When the wording changes, change the VERSION too: patients who signed an
 // older version will be asked to sign again.
 export const PRIVACY_NOTICE_VERSION = "v1-2026-11";
