@@ -14,8 +14,13 @@ export async function signIn(_prevState: LoginState, formData: FormData): Promis
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
-    if (error) return { error: friendlyAuthError(error.message) };
-  } catch {
+    if (error) {
+      // The real reason goes to the server log; the user sees plain English.
+      console.error("Login failed:", error.status, error.message);
+      return { error: friendlyAuthError(error.message) };
+    }
+  } catch (e) {
+    console.error("Login failed (no connection?):", e);
     return { error: friendlyAuthError("fetch failed") };
   }
   redirect("/");

@@ -1,24 +1,19 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { Search, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { canOpenAdminPage, roleLabel } from "@/lib/auth/roles";
 
-export default function Home() {
+export default function Dashboard() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 p-6">
-      <header className="flex items-center gap-3">
-        <Image src="/logo.png" alt="DDO Healthcare Clinic logo" width={56} height={56} priority />
-        <span className="font-heading text-xl font-bold text-primary">DDO Healthcare Clinic</span>
-      </header>
-      {/* The part below reads the login, so it loads just after the page frame */}
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Welcome />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
@@ -42,12 +37,23 @@ async function Welcome() {
           {roleLabel(profile.role)}
         </span>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/patients/new" className={cn(buttonVariants({ size: "lg" }), "h-16 w-full")}>
+          <UserPlus aria-hidden /> Register patient
+        </Link>
+        <Link href="/patients" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-16 w-full")}>
+          <Search aria-hidden /> Find a patient
+        </Link>
+      </div>
       {canOpenAdminPage(profile.role) && (
-        <Link href="/admin" className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+        <Link href="/admin" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
           Admin area
         </Link>
       )}
-      <SignOutButton />
+      {/* On phones the menu has no Log out, so keep it here */}
+      <div className="md:hidden">
+        <SignOutButton />
+      </div>
     </section>
   );
 }
