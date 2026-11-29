@@ -42,3 +42,10 @@ iPhone Safari → Share → *Add to Home Screen*.
 - **Settings → Clinic:** hours, walk-in cut-off, daily limit, usual fees.
 - **Settings → Audit log & backup:** who opened/changed/printed what; **Download backup**.
 - The app logs out by itself after **10 minutes** without use.
+
+## Clinic decisions (Dr. Ocampo, 29 Nov 2026)
+
+- Staff **may open scanned lab results** they upload (they still cannot see consult notes,
+  diagnoses or prescriptions).
+- Fee totals stay as built: each doctor's screens show only their own fees; bill records
+  themselves are readable by all logged-in clinic accounts.
