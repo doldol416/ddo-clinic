@@ -86,6 +86,10 @@ export async function clinicalChartTabs(patientId: string) {
       key: "history",
       label: "History",
       content: history ? (
+        <div className="flex flex-col gap-3">
+        <Link href={`/print/chart/${patientId}`} className="flex h-12 w-fit items-center gap-2 rounded-lg border border-border px-4 font-semibold">
+          <Printer className="size-5" aria-hidden /> Print full chart (patient copy)
+        </Link>
         <dl className="grid gap-2 rounded-xl border border-border p-4 md:grid-cols-2">
           {(
             [
@@ -104,8 +108,14 @@ export async function clinicalChartTabs(patientId: string) {
             </div>
           ))}
         </dl>
+        </div>
       ) : (
-        <Empty>No history recorded yet. It is filled in during a consult.</Empty>
+        <div className="flex flex-col gap-3">
+          <Link href={`/print/chart/${patientId}`} className="flex h-12 w-fit items-center gap-2 rounded-lg border border-border px-4 font-semibold">
+            <Printer className="size-5" aria-hidden /> Print full chart (patient copy)
+          </Link>
+          <Empty>No history recorded yet. It is filled in during a consult.</Empty>
+        </div>
       ),
     },
   ];

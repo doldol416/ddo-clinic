@@ -7,6 +7,7 @@ import { METHOD_LABEL, billStatus, peso } from "@/lib/billing/billing";
 import { getClinicSettings, getVisit } from "@/lib/queue/data";
 import { listDoctors } from "@/lib/consult/data";
 import { printedNow } from "@/lib/print";
+import { logAudit } from "@/lib/audit";
 
 export const metadata: Metadata = { title: "Acknowledgement slip · DDO Healthcare Clinic" };
 
@@ -26,6 +27,7 @@ async function Slip({ params }: Pick<PageProps<"/print/slip/[id]">, "params">) {
   if (!bill) notFound();
   const [visit, clinic, doctors] = await Promise.all([getVisit(bill.visit_id), getClinicSettings(), listDoctors()]);
   if (!visit) notFound();
+  await logAudit("print", "bill", bill.id, bill.patient_id, "acknowledgement slip");
   const doctor = doctors.find((d) => d.id === bill.doctor_id);
   const st = billStatus(bill.total, bill.payments);
   const line = (label: string, v: string, bold?: boolean) => (

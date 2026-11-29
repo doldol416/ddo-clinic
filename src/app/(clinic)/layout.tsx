@@ -4,6 +4,7 @@ import { getCurrentProfile } from "@/lib/auth/profile";
 import { roleLabel } from "@/lib/auth/roles";
 import { SignOutButton } from "@/components/sign-out-button";
 import { NavLinks, NavLinksPlain } from "./nav-links";
+import { IdleLock } from "@/components/idle-lock";
 
 // Clinic screens: dark menu on the left (bottom bar on phones), page on the right.
 export default function ClinicLayout({ children }: LayoutProps<"/">) {
@@ -29,14 +30,17 @@ export default function ClinicLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
       </nav>
-      <main className="w-full min-w-0 flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-7 md:pb-10">{children}</main>
+      <main className="w-full min-w-0 flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-7 md:pb-10">
+        <IdleLock />
+        {children}
+      </main>
     </div>
   );
 }
 
 async function RoleAwareLinks() {
   const profile = await getCurrentProfile();
-  return <NavLinks showAdmin={profile?.role === "admin"} />;
+  return <NavLinks showAdmin={profile?.role === "admin"} showReports={profile?.role === "admin" || profile?.role === "doctor"} />;
 }
 
 async function WhoAmI() {

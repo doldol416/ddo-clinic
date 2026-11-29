@@ -10,6 +10,7 @@ import { getCurrentProfile } from "@/lib/auth/profile";
 import { getVisit, getVisitFiles } from "@/lib/queue/data";
 import { PRIORITY_LABEL, queueLabel } from "@/lib/queue/queue";
 import { VisitClinicalSections } from "./clinical";
+import { logAudit } from "@/lib/audit";
 
 export const metadata: Metadata = { title: "Visit · DDO Healthcare Clinic" };
 
@@ -41,6 +42,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/visits/[id]">,
   const sp = await searchParams;
   const [v, profile] = await Promise.all([getVisit(id), getCurrentProfile()]);
   if (!v) notFound();
+  await logAudit("view", "visit", v.id, v.patient_id);
   const files = await getVisitFiles(v.id);
   const isClinician = profile?.role === "admin" || profile?.role === "doctor";
   const label = queueLabel(v.is_priority, v.queue_no);

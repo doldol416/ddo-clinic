@@ -8,6 +8,7 @@ import { getPatient } from "@/lib/patients/data";
 import { createClient } from "@/lib/supabase/server";
 import { printedNow } from "@/lib/print";
 import { ageLabel, fullName } from "@/lib/patients/patient";
+import { logAudit } from "@/lib/audit";
 import {
   rxLine,
   type CertificateContent,
@@ -40,6 +41,7 @@ async function Doc({ params }: Pick<PageProps<"/print/[id]">, "params">) {
   if (!doc || doc.voided) notFound();
   const [patient, clinic, doctors] = await Promise.all([getPatient(doc.patient_id), getClinicSettings(), listDoctors()]);
   if (!patient) notFound();
+  await logAudit("print", "document", doc.id, doc.patient_id, doc.kind);
   const doctor = doctors.find((d) => d.id === doc.doctor_id) ?? null;
   let signatureUrl: string | null = null;
   if (doctor?.signature_path) {

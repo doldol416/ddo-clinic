@@ -15,6 +15,7 @@ import { getPatientVisits } from "@/lib/queue/data";
 import { VisitList } from "@/components/patients/visit-list";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { clinicalChartTabs } from "./clinical-tabs";
+import { logAudit } from "@/lib/audit";
 
 export const metadata: Metadata = { title: "Patient chart · DDO Healthcare Clinic" };
 
@@ -35,6 +36,7 @@ async function Chart({ params }: Pick<PageProps<"/patients/[id]">, "params">) {
   const { id } = await params;
   const p = await getPatient(id);
   if (!p) notFound();
+  await logAudit("view", "patient", p.id, p.id);
   const [files, visits, profile] = await Promise.all([signedUrls([p.photo_path]), getPatientVisits(p.id), getCurrentProfile()]);
   const isClinician = profile?.role === "admin" || profile?.role === "doctor";
   const clinicalTabs = isClinician ? await clinicalChartTabs(p.id) : [];

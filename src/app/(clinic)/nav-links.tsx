@@ -13,18 +13,19 @@ const LINKS = [
   { href: "/billing", label: "Billing", icon: ReceiptText },
 ];
 
-export function NavLinks({ showAdmin = false }: { showAdmin?: boolean }) {
-  return <Links showAdmin={showAdmin} pathname={usePathname()} />;
+export function NavLinks({ showAdmin = false, showReports = false }: { showAdmin?: boolean; showReports?: boolean }) {
+  return <Links showAdmin={showAdmin} showReports={showReports} pathname={usePathname()} />;
 }
 
 // Plain version (nothing highlighted) shown while the page loads.
 export function NavLinksPlain() {
-  return <Links showAdmin={false} pathname="" />;
+  return <Links showAdmin={false} showReports={false} pathname="" />;
 }
 
-function Links({ showAdmin, pathname }: { showAdmin: boolean; pathname: string }) {
+function Links({ showAdmin, showReports, pathname }: { showAdmin: boolean; showReports: boolean; pathname: string }) {
   const links = [
     ...LINKS,
+    ...(showReports ? [{ href: "/reports", label: "Reports", icon: BarChart3 }] : []),
     ...(showAdmin ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
     { href: "/profile", label: "Profile", icon: CircleUserRound },
   ];

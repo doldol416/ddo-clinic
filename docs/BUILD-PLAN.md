@@ -22,7 +22,7 @@ Waiting / In consult / Done with a teal "Now serving" card; dashboard tiles).
 - [x] 4 — billing (PF + clinic fee, Senior/PWD discount, cash/GCash/bank/card + ref no., status,
       acknowledgement slip "not an official receipt", end-of-day count), calendar (appointments,
       arrived → queue, days off), dashboard (tiles by role)
-- [ ] 5 — reports (census, top complaints/diagnoses, revenue, queue stats; CSV export),
+- [x] 5 — reports (census, top complaints/diagnoses, revenue, queue stats; CSV export),
       audit log (views/edits/prints/exports of patient records), auto-lock after 10 min idle,
       offline banner, backup export (CSV/JSON download)
 

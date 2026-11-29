@@ -5,6 +5,7 @@ const TABS = [
   ["clinic", "/settings", "Clinic"],
   ["doctors", "/settings/doctors", "Doctors"],
   ["users", "/settings/users", "User accounts"],
+  ["audit", "/settings/audit", "Audit log & backup"],
 ] as const;
 
 export function SettingsTabs({ active }: { active: (typeof TABS)[number][0] }) {
