@@ -6,9 +6,9 @@ Things to do before the first real patient is registered.
 - [ ] Upgrade to **Pro** (daily backups, no auto-pause).
 - [ ] Turn on **leaked password protection** (Authentication → Attack Protection; Pro only).
 - [ ] Confirm **Allow new users to sign up** is still **off**.
-- [ ] Delete the three test accounts `test-admin@`, `test-doctor@`, `test-staff@ddoclinic.test`
+- [x] (done 29 Nov 2026) Delete the three test accounts `test-admin@`, `test-doctor@`, `test-staff@ddoclinic.test`
       (Authentication → Users). Keep `ddostaff123@` and `guestdoctor@`.
-- [ ] Remove the test patients and restart chart numbers at DDO-000001 (SQL Editor):
+- [x] (done 29 Nov 2026 — all test data, test audit entries; numbers restarted) Remove the test patients and restart chart numbers at DDO-000001 (SQL Editor):
 
 ```sql
 -- Test patients created by the automatic checks and the browser tests
@@ -33,12 +33,15 @@ alter sequence public.slip_no_seq restart with 1;
   After this, `npm run test:rls` will create one test patient again — so run it before the
   clean-up, not after (or repeat the clean-up).
 
+Note: the automatic security checks (`npm run test:rls`) need the three test accounts. They are
+deleted now; to run the checks again, re-create them, then repeat the clean-up afterwards.
+
 ## Test doctor
-- [ ] Settings → Doctors: untick Active on "ZZ Test Admin" (made by the automatic tests), or delete it in SQL Editor
+- [x] (done 29 Nov 2026) Settings → Doctors: untick Active on "ZZ Test Admin" (made by the automatic tests), or delete it in SQL Editor
       after deleting the test patients: `delete from public.consult_docs where patient_id in (...)`, then consults, then the doctor.
 
 ## Accounts
-- [ ] Real accounts made for Dr. Ocampo (admin), Dr. Mavinta (doctor), staff, guest doctor.
+- [x] Real accounts made for Dr. Ocampo (admin), Dr. Mavinta (doctor), staff, guest doctor.
 - [ ] **Offboarding** (a staff member or relief doctor leaves): do **not** delete the account
       (their records point to it). In SQL Editor:
       `update public.profiles set active = false where id = (select id from auth.users where email = '<email>');`
