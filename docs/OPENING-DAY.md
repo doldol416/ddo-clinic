@@ -13,6 +13,11 @@ Things to do before the first real patient is registered.
 ```sql
 -- Test patients created by the automatic checks and the browser tests
 -- (the app itself can never delete patients; the SQL Editor can)
+-- remove everything recorded for the test patients, then the patients
+with t as (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'))
+  delete from public.queue_log where visit_id in (select v.id from public.visits v join t on v.patient_id = t.id);
+delete from public.visit_files where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
+delete from public.visits where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
 delete from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST');
 alter sequence public.patient_no_seq restart with 1;
 ```

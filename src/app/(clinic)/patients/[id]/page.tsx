@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, ListPlus, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
@@ -11,6 +11,8 @@ import { ChartTabs } from "@/components/patients/chart-tabs";
 import { getPatient, signedUrls, type Patient } from "@/lib/patients/data";
 import { ageLabel, fullName } from "@/lib/patients/patient";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/patients/privacy-notice";
+import { getPatientVisits } from "@/lib/queue/data";
+import { VisitList } from "@/components/patients/visit-list";
 
 export const metadata: Metadata = { title: "Patient chart · DDO Healthcare Clinic" };
 
@@ -31,7 +33,7 @@ async function Chart({ params }: Pick<PageProps<"/patients/[id]">, "params">) {
   const { id } = await params;
   const p = await getPatient(id);
   if (!p) notFound();
-  const files = await signedUrls([p.photo_path]);
+  const [files, visits] = await Promise.all([signedUrls([p.photo_path]), getPatientVisits(p.id)]);
   const consentOutdated = p.consent_status === "signed" && p.consent_notice_version !== PRIVACY_NOTICE_VERSION;
 
   return (
@@ -48,9 +50,14 @@ async function Chart({ params }: Pick<PageProps<"/patients/[id]">, "params">) {
             <ConsentTag status={consentOutdated ? "missing" : p.consent_status} />
           </div>
         </div>
-        <Link href={`/patients/${p.id}/edit`} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
-          <Pencil aria-hidden /> Edit details
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link href={`/patients/${p.id}/edit`} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
+            <Pencil aria-hidden /> Edit details
+          </Link>
+          <Link href={`/patients/${p.id}/check-in`} className={cn(buttonVariants({ size: "lg" }))}>
+            <ListPlus aria-hidden /> Add to queue
+          </Link>
+        </div>
       </header>
 
       {(p.consent_status === "missing" || consentOutdated) && (
@@ -62,15 +69,7 @@ async function Chart({ params }: Pick<PageProps<"/patients/[id]">, "params">) {
       <ChartTabs
         tabs={[
           { key: "summary", label: "Summary", content: <Summary p={p} /> },
-          {
-            key: "visits",
-            label: "Visits",
-            content: (
-              <div className="rounded-xl border border-border p-8 text-center text-muted-foreground">
-                No visits recorded yet. Visits (chief complaint, vitals, results) arrive in the next update.
-              </div>
-            ),
-          },
+          { key: "visits", label: `Visits (${visits.length})`, content: <VisitList visits={visits} /> },
         ]}
       />
     </>

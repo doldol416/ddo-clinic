@@ -46,8 +46,8 @@ async function Welcome() {
         </Link>
       </div>
       {canOpenAdminPage(profile.role) && (
-        <Link href="/admin" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
-          Admin area
+        <Link href="/settings" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full")}>
+          Clinic settings
         </Link>
       )}
       {/* On phones the menu has no Log out, so keep it here */}

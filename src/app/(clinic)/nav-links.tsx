@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { LayoutDashboard, ListOrdered, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/queue", label: "Queue", icon: ListOrdered },
   { href: "/patients", label: "Patients", icon: Users },
 ];
 
@@ -20,7 +21,7 @@ export function NavLinksPlain() {
 }
 
 function Links({ showAdmin, pathname }: { showAdmin: boolean; pathname: string }) {
-  const links = showAdmin ? [...LINKS, { href: "/admin", label: "Admin", icon: ShieldCheck }] : LINKS;
+  const links = showAdmin ? [...LINKS, { href: "/settings", label: "Settings", icon: Settings }] : LINKS;
 
   return (
     <>
