@@ -16,13 +16,17 @@ export function CheckInForm({
   patientId,
   isFemale,
   isSenior,
+  appointmentId,
+  initialReason = "",
 }: {
   patientId: string;
   isFemale: boolean;
   isSenior: boolean;
+  appointmentId?: string;
+  initialReason?: string;
 }) {
   const router = useRouter();
-  const [cc, setCc] = useState("");
+  const [cc, setCc] = useState(initialReason);
   const [pwd, setPwd] = useState(false);
   const [pregnant, setPregnant] = useState(false);
   const [urgent, setUrgent] = useState(false);
@@ -41,7 +45,7 @@ export function CheckInForm({
     setError(null);
     setSaving(true);
     try {
-      const r = await checkIn({ patientId, chiefComplaint: cc, pwd, pregnant, urgent, overrideReason: override });
+      const r = await checkIn({ patientId, chiefComplaint: cc, pwd, pregnant, urgent, overrideReason: override, appointmentId });
       if (!r.ok) {
         setError(r.error);
         if (r.error.includes("type a reason")) setNeedsReason(true);

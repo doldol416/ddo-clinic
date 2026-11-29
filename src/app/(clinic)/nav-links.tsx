@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CircleUserRound, LayoutDashboard, ListOrdered, Settings, Users } from "lucide-react";
+import { BarChart3, CalendarDays, CircleUserRound, LayoutDashboard, ListOrdered, ReceiptText, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/queue", label: "Queue", icon: ListOrdered },
   { href: "/patients", label: "Patients", icon: Users },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/billing", label: "Billing", icon: ReceiptText },
 ];
 
 export function NavLinks({ showAdmin = false }: { showAdmin?: boolean }) {
@@ -37,7 +39,7 @@ function Links({ showAdmin, pathname }: { showAdmin: boolean; pathname: string }
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-white/75 md:flex-none md:flex-row md:gap-3 md:text-base",
+              "flex min-w-[4.25rem] flex-1 flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-white/75 md:min-w-0 md:flex-none md:flex-row md:gap-3 md:px-3 md:text-base",
               "hover:bg-white/10 hover:text-white",
               active && "bg-primary text-white hover:bg-primary",
             )}

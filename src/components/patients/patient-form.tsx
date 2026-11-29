@@ -28,7 +28,15 @@ const TEXT_FIELDS = [
   "philhealth_no", "philhealth_type", "allergies",
 ] as const;
 
-export function PatientForm({ patient, photoUrl }: { patient: Patient | null; photoUrl: string | null }) {
+export function PatientForm({
+  patient,
+  photoUrl,
+  appointmentId,
+}: {
+  patient: Patient | null;
+  photoUrl: string | null;
+  appointmentId?: string;
+}) {
   const isNew = !patient;
   const router = useRouter();
   // A new patient gets its id when Register is first pressed (kept for retries).
@@ -127,7 +135,7 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
         setMessage(result.error);
         return;
       }
-      router.push(`/patients/${result.id}`);
+      router.push(appointmentId ? `/patients/${result.id}/check-in?appt=${appointmentId}` : `/patients/${result.id}`);
       router.refresh();
     } catch {
       setMessage("Could not save. Check your internet and try again.");

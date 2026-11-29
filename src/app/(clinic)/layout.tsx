@@ -11,7 +11,7 @@ export default function ClinicLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex gap-1 bg-foreground p-1 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:gap-1 md:p-4"
+        className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto bg-foreground p-1 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:gap-1 md:p-4"
       >
         <div className="mb-4 hidden items-center gap-3 px-2 md:flex">
           <Image src="/logo.png" alt="" width={40} height={40} className="rounded-lg bg-white" />

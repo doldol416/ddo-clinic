@@ -6,6 +6,7 @@ import { getDoc, listDoctors } from "@/lib/consult/data";
 import { getClinicSettings } from "@/lib/queue/data";
 import { getPatient } from "@/lib/patients/data";
 import { createClient } from "@/lib/supabase/server";
+import { printedNow } from "@/lib/print";
 import { ageLabel, fullName } from "@/lib/patients/patient";
 import {
   rxLine,
@@ -45,7 +46,7 @@ async function Doc({ params }: Pick<PageProps<"/print/[id]">, "params">) {
     const supabase = await createClient();
     signatureUrl = (await supabase.storage.from("clinic-files").createSignedUrl(doctor.signature_path, 300)).data?.signedUrl ?? null;
   }
-  const printedAt = new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
+  const printedAt = printedNow();
   const paper = doc.kind.startsWith("referral") ? "short" : "half";
 
   const patientBlock = (

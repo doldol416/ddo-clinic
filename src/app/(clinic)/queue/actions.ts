@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ageYears, manilaDate } from "@/lib/patients/patient";
 import { getClinicSettings } from "@/lib/queue/data";
+import { bookedSortKey } from "@/lib/billing/billing";
 import {
   CALLS_BEFORE_END_OF_LINE,
   checkInWindow,
@@ -37,6 +38,7 @@ export async function checkIn(input: {
   pregnant: boolean;
   urgent: boolean;
   overrideReason?: string;
+  appointmentId?: string;
 }): Promise<ActionResult> {
   if (!UUID.test(input.patientId)) return { ok: false, error: "Patient not found." };
   const cc = input.chiefComplaint.trim();
@@ -88,6 +90,28 @@ export async function checkIn(input: {
     .single();
   if (error || !data) return { ok: false, error: NET };
   if (override) await log(data.id, "check_in_override", override);
+
+  // Arrived for an appointment: on time (≤15 min late) keeps the slot time in the line.
+  if (input.appointmentId && UUID.test(input.appointmentId)) {
+    const { data: appt } = await supabase
+      .from("appointments")
+      .select("appt_date, appt_time, patient_id, visit_id")
+      .eq("id", input.appointmentId)
+      .maybeSingle();
+    if (appt && !appt.visit_id) {
+      if (appt.appt_date === manilaDate()) {
+        const key = bookedSortKey(appt.appt_date, String(appt.appt_time), new Date());
+        if (key !== null) await supabase.from("visits").update({ sort_key: key, appointment_id: input.appointmentId }).eq("id", data.id);
+        else await supabase.from("visits").update({ appointment_id: input.appointmentId }).eq("id", data.id);
+      }
+      await supabase
+        .from("appointments")
+        .update({ status: "arrived", visit_id: data.id, patient_id: appt.patient_id ?? input.patientId })
+        .eq("id", input.appointmentId);
+      await log(data.id, "booked_arrival");
+      revalidatePath("/calendar");
+    }
+  }
   if (input.urgent) await log(data.id, "urgent");
   done([`/patients/${input.patientId}`]);
   return { ok: true, id: data.id };
