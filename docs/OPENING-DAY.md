@@ -1,0 +1,32 @@
+# Before opening day — checklist
+
+Things to do before the first real patient is registered.
+
+## Supabase
+- [ ] Upgrade to **Pro** (daily backups, no auto-pause).
+- [ ] Turn on **leaked password protection** (Authentication → Attack Protection; Pro only).
+- [ ] Confirm **Allow new users to sign up** is still **off**.
+- [ ] Delete the three test accounts `test-admin@`, `test-doctor@`, `test-staff@ddoclinic.test`
+      (Authentication → Users). Keep `ddostaff123@` and `guestdoctor@`.
+- [ ] Remove the test patients and restart chart numbers at DDO-000001 (SQL Editor):
+
+```sql
+-- Test patients created by the automatic checks and the browser tests
+-- (the app itself can never delete patients; the SQL Editor can)
+delete from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST');
+alter sequence public.patient_no_seq restart with 1;
+```
+
+  Their files stay in Storage → `patient-files` → `patients/…`; delete those folders there too.
+  After this, `npm run test:rls` will create one test patient again — so run it before the
+  clean-up, not after (or repeat the clean-up).
+
+## Accounts
+- [ ] Real accounts made for Dr. Ocampo (admin), Dr. Mavinta (doctor), staff, guest doctor.
+- [ ] **Offboarding** (a staff member or relief doctor leaves): do **not** delete the account
+      (their records point to it). In SQL Editor:
+      `update public.profiles set active = false where id = (select id from auth.users where email = '<email>');`
+      They can no longer open anything. For the shared guest-doctor account, change its password instead.
+
+## Privacy
+- [ ] Dr. Ocampo has approved the privacy notice text (`src/lib/patients/privacy-notice.ts`).

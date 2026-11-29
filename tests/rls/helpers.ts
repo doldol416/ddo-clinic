@@ -9,7 +9,15 @@ export function newClient() {
   return createClient(URL, KEY, { auth: { persistSession: false } });
 }
 
-export async function signInAs(role: Role): Promise<{ client: SupabaseClient; userId: string }> {
+// One sign-in per account per test file (Supabase limits how often you may log in).
+const sessions = new Map<Role, Promise<{ client: SupabaseClient; userId: string }>>();
+
+export function signInAs(role: Role): Promise<{ client: SupabaseClient; userId: string }> {
+  if (!sessions.has(role)) sessions.set(role, freshSignIn(role));
+  return sessions.get(role)!;
+}
+
+async function freshSignIn(role: Role): Promise<{ client: SupabaseClient; userId: string }> {
   const upper = role.toUpperCase();
   const email = process.env[`TEST_${upper}_EMAIL`];
   const password = process.env[`TEST_${upper}_PASSWORD`];

@@ -88,3 +88,9 @@ export function fitWithin(width: number, height: number, max: number): { width: 
   const scale = Math.min(1, max / Math.max(width, height));
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
+
+// Is this the app's own file name for this patient? (Same rule as the database.)
+const FILE_EXT = { photo: "jpg", consent: "png" } as const;
+export function isPatientFilePath(path: string, patientId: string, kind: keyof typeof FILE_EXT): boolean {
+  return new RegExp(`^patients/${patientId.replace(/[^0-9a-f-]/gi, "")}/${kind}-[0-9]+\\.${FILE_EXT[kind]}$`).test(path);
+}

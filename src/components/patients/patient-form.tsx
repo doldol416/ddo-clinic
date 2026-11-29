@@ -19,7 +19,8 @@ const BUCKET = "patient-files";
 const selectClass =
   "h-12 w-full rounded-lg border border-input bg-transparent px-4 text-lg outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 const RELATIONSHIPS = ["Self", "Parent", "Guardian", "Spouse", "Child", "Sibling", "Other"];
-type ConsentChoice = "signed" | "missing" | "declined";
+// "keep" = leave the consent on file exactly as it is (edit screen only).
+type ConsentChoice = "keep" | "signed" | "missing" | "declined";
 
 const TEXT_FIELDS = [
   "last_name", "first_name", "middle_name", "suffix", "sex", "birthdate", "civil_status", "occupation",
@@ -49,11 +50,12 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
   );
   const signatureRef = useRef<SignaturePadHandle>(null);
 
-  // Ask for consent when it is missing or was signed under an older notice.
-  const consentCurrent =
-    patient?.consent_status === "declined" ||
-    (patient?.consent_status === "signed" && patient.consent_notice_version === PRIVACY_NOTICE_VERSION);
-  const [consent, setConsent] = useState<ConsentChoice>(consentCurrent ? patient!.consent_status : "signed");
+  // A consent signed under today's notice needs nothing more. Otherwise (missing,
+  // declined, or signed under an older notice) offer signing; on edit the default is
+  // to leave the record as it is, so editing a phone number never erases anything.
+  const consentCurrent = patient?.consent_status === "signed" && patient.consent_notice_version === PRIVACY_NOTICE_VERSION;
+  const [consent, setConsent] = useState<ConsentChoice>(isNew ? "signed" : "keep");
+  const uploaded = useRef(new Map<Blob, string>());
   // Only check the clock once a birthday is typed (the page is pre-built empty).
   const isMinor = birthdate ? (ageYears(birthdate) ?? 99) < 18 : false;
   const [relationship, setRelationship] = useState<string>("Self");
@@ -66,10 +68,14 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
     return out as unknown as Omit<PatientInput, "photo_path" | "consent">;
   }
 
+  // Each photo/signature is uploaded once, even if Register is pressed again.
   async function upload(name: string, blob: Blob, type: string): Promise<string> {
+    const done = uploaded.current.get(blob);
+    if (done) return done;
     const path = `patients/${getId()}/${name}-${Date.now()}.${type === "image/png" ? "png" : "jpg"}`;
     const { error } = await createClient().storage.from(BUCKET).upload(path, blob, { contentType: type });
     if (error) throw new Error("upload");
+    uploaded.current.set(blob, path);
     return path;
   }
 
@@ -82,7 +88,7 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
       setMessage("Please check the highlighted fields.");
       return;
     }
-    if (!consentCurrent && consent === "signed" && signatureRef.current?.isEmpty()) {
+    if (consent === "signed" && signatureRef.current?.isEmpty()) {
       setMessage("Please have the patient sign in the box, or choose “Sign later”.");
       return;
     }
@@ -95,7 +101,7 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
         values.first_name !== patient!.first_name ||
         values.birthdate !== patient!.birthdate;
       if (nameChanged && !confirmedNotDuplicate) {
-        const found = await findSamePerson({ ...values, excludeId: isNew ? undefined : getId() });
+        const found = await findSamePerson({ ...values, excludeId: getId() });
         if (found.length) {
           setSame(found);
           return;
@@ -104,7 +110,7 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
 
       const photo_path = photo ? await upload("photo", photo, "image/jpeg") : (patient?.photo_path ?? null);
       let consentInput: PatientInput["consent"];
-      if (!consentCurrent) {
+      if (!consentCurrent && consent !== "keep") {
         const sig = consent === "signed" ? await signatureRef.current!.toBlob() : null;
         const fd = new FormData(formRef.current!);
         consentInput = {
@@ -205,9 +211,7 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
       <Section title="Data privacy consent">
         {consentCurrent ? (
           <p className="sm:col-span-2">
-            {patient!.consent_status === "declined"
-              ? "The patient declined the privacy consent."
-              : `Signed by ${patient!.consent_signer_name ?? "the patient"} (${patient!.consent_signer_relationship ?? "Self"}).`}
+            Signed by {patient!.consent_signer_name ?? "the patient"} ({patient!.consent_signer_relationship ?? "Self"}).
           </p>
         ) : (
           <div className="flex flex-col gap-4 sm:col-span-2">
@@ -217,13 +221,28 @@ export function PatientForm({ patient, photoUrl }: { patient: Patient | null; ph
                 <p key={p.slice(0, 20)} className="mb-2">{p}</p>
               ))}
             </div>
+            {!isNew && (
+              <p className="font-medium">
+                On file now:{" "}
+                {patient!.consent_status === "declined"
+                  ? "the patient declined."
+                  : patient!.consent_status === "signed"
+                    ? `signed under an older notice (${patient!.consent_notice_version}) — please sign the new one.`
+                    : "not signed yet."}
+              </p>
+            )}
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Consent">
-              {(
-                [
-                  ["signed", "Sign now"],
-                  ["missing", "Sign later"],
-                  ["declined", "Patient declined"],
-                ] as const
+              {(isNew
+                ? ([
+                    ["signed", "Sign now"],
+                    ["missing", "Sign later"],
+                    ["declined", "Patient declined"],
+                  ] as const)
+                : ([
+                    ["keep", "Leave as is"],
+                    ["signed", "Sign now"],
+                    ...(patient!.consent_status === "declined" ? [] : ([["declined", "Patient declined"]] as const)),
+                  ] as const)
               ).map(([value, label]) => (
                 <label key={value} className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input text-lg has-checked:border-primary has-checked:bg-secondary has-checked:font-semibold">
                   <input type="radio" name="consent" value={value} checked={consent === value} onChange={() => setConsent(value)} className="size-5 accent-primary" />

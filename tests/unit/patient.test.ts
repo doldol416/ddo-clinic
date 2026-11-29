@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ageLabel, fitWithin, fullName, searchWords, validatePatient } from "@/lib/patients/patient";
+import { ageLabel, fitWithin, fullName, isPatientFilePath, searchWords, validatePatient } from "@/lib/patients/patient";
 
 const today = new Date("2026-11-29T10:00:00+08:00");
 
@@ -52,3 +52,20 @@ describe("fitWithin (photo resize)", () => {
   test("shrinks a portrait photo to 800 tall", () => expect(fitWithin(3000, 4000, 800)).toEqual({ width: 600, height: 800 }));
   test("leaves small photos alone", () => expect(fitWithin(640, 480, 800)).toEqual({ width: 640, height: 480 }));
 });
+
+describe("isPatientFilePath", () => {
+  const id = "895ddec3-49cf-44ef-9f40-ffaedfde0278";
+  test("accepts the app's own photo name", () =>
+    expect(isPatientFilePath(`patients/${id}/photo-1795915987488.jpg`, id, "photo")).toBe(true));
+  test("accepts the app's own signature name", () =>
+    expect(isPatientFilePath(`patients/${id}/consent-1795915987488.png`, id, "consent")).toBe(true));
+  test("rejects another patient's folder", () =>
+    expect(isPatientFilePath(`patients/00000000-0000-4000-8000-00000000a11c/photo-1.jpg`, id, "photo")).toBe(false));
+  test("rejects folder tricks", () =>
+    expect(isPatientFilePath(`patients/${id}/../other/photo-1.jpg`, id, "photo")).toBe(false));
+  test("rejects the wrong kind of file", () =>
+    expect(isPatientFilePath(`patients/${id}/consent-1.png`, id, "photo")).toBe(false));
+});
+
+test("isPatientFilePath needs a real dot before the extension", () =>
+  expect(isPatientFilePath("patients/895ddec3-49cf-44ef-9f40-ffaedfde0278/photo-1xjpg", "895ddec3-49cf-44ef-9f40-ffaedfde0278", "photo")).toBe(false));

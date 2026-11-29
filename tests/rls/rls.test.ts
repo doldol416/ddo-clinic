@@ -1,27 +1,7 @@
 // Database security check: logs in as the three test accounts and tries
 // things that must be blocked. Runs against the real Supabase project.
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test } from "vitest";
-
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
-
-type Role = "admin" | "doctor" | "staff";
-
-function newClient() {
-  return createClient(URL, KEY, { auth: { persistSession: false } });
-}
-
-async function signInAs(role: Role): Promise<{ client: SupabaseClient; userId: string }> {
-  const upper = role.toUpperCase();
-  const email = process.env[`TEST_${upper}_EMAIL`];
-  const password = process.env[`TEST_${upper}_PASSWORD`];
-  if (!email || !password) throw new Error(`TEST_${upper}_EMAIL / TEST_${upper}_PASSWORD missing in .env.local`);
-  const client = newClient();
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(`Could not sign in as ${role}: ${error.message}`);
-  return { client, userId: data.user.id };
-}
+import { newClient, signInAs } from "./helpers";
 
 test("logged-out visitor sees no profiles", async () => {
   const { data } = await newClient().from("profiles").select("id");

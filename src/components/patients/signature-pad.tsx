@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,15 @@ export const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad
   const drawing = useRef(false);
   const [hasInk, setHasInk] = useState(false);
 
+  // Match the drawing surface to the box as shown (sharp, and never stretched).
+  useEffect(() => {
+    const c = canvasRef.current!;
+    const r = c.getBoundingClientRect();
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(r.width * scale);
+    c.height = Math.round(r.height * scale);
+  }, []);
+
   function point(e: React.PointerEvent<HTMLCanvasElement>) {
     const c = canvasRef.current!;
     const r = c.getBoundingClientRect();
@@ -21,7 +30,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad
   function start(e: React.PointerEvent<HTMLCanvasElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     const ctx = canvasRef.current!.getContext("2d")!;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3 * Math.min(window.devicePixelRatio || 1, 2);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#132E2D";
@@ -59,8 +68,6 @@ export const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad
     <div className="flex flex-col gap-2">
       <canvas
         ref={canvasRef}
-        width={900}
-        height={300}
         aria-label="Signature box: sign here with your finger"
         className="h-40 w-full touch-none rounded-xl border-2 border-dashed border-primary bg-white"
         onPointerDown={start}

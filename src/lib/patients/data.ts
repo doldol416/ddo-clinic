@@ -2,7 +2,7 @@
 // goes through the database security rules (RLS) of the signed-in user.
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { searchWords } from "./patient";
+import { ageLabel, fullName, searchWords } from "./patient";
 
 export type Patient = {
   id: string;
@@ -65,4 +65,31 @@ export async function signedUrls(paths: (string | null)[]): Promise<Record<strin
   const out: Record<string, string> = {};
   for (const row of data ?? []) if (row.path && row.signedUrl) out[row.path] = row.signedUrl;
   return out;
+}
+
+// What the patient list shows for each patient (names and ages worked out on the server).
+export type PatientRow = {
+  id: string;
+  patient_no: string;
+  name: string;
+  ageSex: string;
+  contact: string | null;
+  address: string | null;
+  consent_status: Patient["consent_status"];
+  photoUrl: string | null;
+};
+
+export async function patientRows(query: string): Promise<PatientRow[]> {
+  const patients = await listPatients(query);
+  const photos = await signedUrls(patients.map((p) => p.photo_path));
+  return patients.map((p) => ({
+    id: p.id,
+    patient_no: p.patient_no,
+    name: fullName(p),
+    ageSex: [ageLabel(p.birthdate), p.sex].filter(Boolean).join(" · "),
+    contact: p.contact_number,
+    address: p.address,
+    consent_status: p.consent_status,
+    photoUrl: p.photo_path ? (photos[p.photo_path] ?? null) : null,
+  }));
 }

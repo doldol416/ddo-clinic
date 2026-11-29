@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { ageLabel, fullName, validatePatient } from "@/lib/patients/patient";
+import { ageLabel, fullName, isPatientFilePath, validatePatient } from "@/lib/patients/patient";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/patients/privacy-notice";
+import { patientRows, type PatientRow } from "@/lib/patients/data";
 
 export type PatientInput = {
   id: string;
@@ -72,9 +73,10 @@ export async function savePatient(input: PatientInput, isNew: boolean): Promise<
   if (Object.keys(fieldErrors).length) {
     return { ok: false, error: "Please check the highlighted fields.", fieldErrors };
   }
-  // Files must sit in this patient's own folder.
-  const folder = `patients/${input.id}/`;
-  const badPath = [input.photo_path, input.consent?.signature_path].some((p) => p && !p.startsWith(folder));
+  // Files must be this patient's own, named the way the app names them.
+  const badPath =
+    (input.photo_path && !isPatientFilePath(input.photo_path, input.id, "photo")) ||
+    (input.consent?.signature_path && !isPatientFilePath(input.consent.signature_path, input.id, "consent"));
   if (badPath) return { ok: false, error: "Something went wrong with the photo. Please try again." };
 
   const row: Record<string, unknown> = {
@@ -109,20 +111,42 @@ export async function savePatient(input: PatientInput, isNew: boolean): Promise<
     row.consent_signer_name =
       c.status === "signed" ? (self ? fullName(input) : blank(c.signer_name)) : null;
     row.consent_notice_version = c.status === "missing" ? null : PRIVACY_NOTICE_VERSION;
-    row.consent_at = c.status === "missing" ? null : new Date().toISOString();
     if (c.status === "signed" && !self && !row.consent_signer_name) {
       return { ok: false, error: "Type the name of the person signing for the patient." };
     }
   }
 
   const supabase = await createClient();
-  const { error } = isNew
-    ? await supabase.from("patients").insert({ id: input.id, ...row })
-    : await supabase.from("patients").update(row).eq("id", input.id);
+  const { data, error } = isNew
+    ? await supabase.from("patients").insert({ id: input.id, ...row }).select("id")
+    : await supabase.from("patients").update(row).eq("id", input.id).select("id");
 
   if (error) {
+    // Pressed Register again after the first save went through but the reply was lost:
+    // the patient already exists, so this is a success, not a failure.
+    if (isNew && error.code === "23505" && error.message.includes("patients_pkey")) {
+      return { ok: true, id: input.id };
+    }
+    // A rule in the database said no (e.g. birthday in the future): show its message.
+    if (error.code === "23514" || error.code === "P0001") {
+      return { ok: false, error: error.message.endsWith(".") ? error.message : "Please check the details and try again." };
+    }
+    console.error("savePatient failed:", error.code, error.message);
     return { ok: false, error: "Could not save. Check your internet and try again." };
+  }
+  if (!data || data.length === 0) {
+    return { ok: false, error: "This patient could not be found. Please go back to the patient list." };
   }
   revalidatePath("/patients");
   return { ok: true, id: input.id };
+}
+
+// Search runs here (not in the page address), so patient names never end up in
+// browser history or server address logs.
+export async function searchPatients(query: string): Promise<PatientRow[] | null> {
+  try {
+    return await patientRows(String(query ?? "").slice(0, 100));
+  } catch {
+    return null;
+  }
 }

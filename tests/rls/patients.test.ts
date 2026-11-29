@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { newClient, signInAs, TEST_PATIENT, TEST_PATIENT_ID, TINY_PNG } from "./helpers";
 
 const BUCKET = "patient-files";
-const FILE_PATH = `patients/${TEST_PATIENT_ID}/rls-check.png`;
+const FILE_PATH = `patients/${TEST_PATIENT_ID}/rlscheck-1.png`;
 
 // Insert the fixed test patient. "Already exists" (23505) also proves the
 // insert passed the security rules (they are checked before uniqueness).
@@ -88,4 +88,64 @@ test("the patient-files bucket is private (no public link works)", async () => {
   const { data } = newClient().storage.from(BUCKET).getPublicUrl(FILE_PATH);
   const res = await fetch(data.publicUrl);
   expect(res.ok).toBe(false);
+});
+
+// --- Hardening after review (2A) ---
+
+test("files cannot be overwritten or deleted, not even by admin", async () => {
+  const { client } = await signInAs("admin");
+  const { error: upErr } = await client.storage.from(BUCKET).upload(FILE_PATH, TINY_PNG, {
+    contentType: "image/png",
+    upsert: true,
+  });
+  expect(upErr).not.toBeNull();
+  const { data } = await client.storage.from(BUCKET).remove([FILE_PATH]);
+  expect(data ?? []).toHaveLength(0);
+  const { data: link } = await client.storage.from(BUCKET).createSignedUrl(FILE_PATH, 60);
+  expect(link?.signedUrl).toBeDefined();
+});
+
+test("files can only go in a patient folder with a proper name", async () => {
+  const { client } = await signInAs("staff");
+  const { error } = await client.storage.from(BUCKET).upload(`elsewhere/${Date.now()}.png`, TINY_PNG, {
+    contentType: "image/png",
+  });
+  expect(error).not.toBeNull();
+});
+
+test("the chart number and record id cannot be changed", async () => {
+  await ensureTestPatient("staff");
+  const { client } = await signInAs("staff");
+  const { data: before } = await client.from("patients").select("patient_no").eq("id", TEST_PATIENT_ID).single();
+  await client.from("patients").update({ patient_no: "DDO-999999" }).eq("id", TEST_PATIENT_ID);
+  const { data: after } = await client.from("patients").select("patient_no").eq("id", TEST_PATIENT_ID).single();
+  expect(after!.patient_no).toBe(before!.patient_no);
+  await client.from("patients").update({ id: crypto.randomUUID() }).eq("id", TEST_PATIENT_ID);
+  const { data: still } = await client.from("patients").select("id").eq("id", TEST_PATIENT_ID);
+  expect(still).toHaveLength(1);
+});
+
+test("consent cannot be marked signed without this patient's own signature file", async () => {
+  await ensureTestPatient("staff");
+  const { client } = await signInAs("staff");
+  const { error } = await client
+    .from("patients")
+    .update({ consent_status: "signed", consent_signature_path: "patients/someone-else/consent-1.png", consent_notice_version: "v1-2026-11" })
+    .eq("id", TEST_PATIENT_ID);
+  expect(error).not.toBeNull();
+});
+
+test("the consent date is set by the database, not the user", async () => {
+  await ensureTestPatient("staff");
+  const { client } = await signInAs("staff");
+  await client.from("patients").update({ consent_status: "missing" }).eq("id", TEST_PATIENT_ID);
+  const { data, error } = await client
+    .from("patients")
+    .update({ consent_status: "declined", consent_at: "2020-01-01T00:00:00Z", consent_notice_version: "v1-2026-11" })
+    .eq("id", TEST_PATIENT_ID)
+    .select("consent_at");
+  expect(error).toBeNull();
+  expect(Math.abs(Date.parse(data![0].consent_at) - Date.now())).toBeLessThan(5 * 60 * 1000);
+  // put it back
+  await client.from("patients").update({ consent_status: "missing" }).eq("id", TEST_PATIENT_ID);
 });
