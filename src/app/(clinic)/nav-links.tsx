@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ListOrdered, Settings, Users } from "lucide-react";
+import { CircleUserRound, LayoutDashboard, ListOrdered, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -21,7 +21,11 @@ export function NavLinksPlain() {
 }
 
 function Links({ showAdmin, pathname }: { showAdmin: boolean; pathname: string }) {
-  const links = showAdmin ? [...LINKS, { href: "/settings", label: "Settings", icon: Settings }] : LINKS;
+  const links = [
+    ...LINKS,
+    ...(showAdmin ? [{ href: "/settings", label: "Settings", icon: Settings }] : []),
+    { href: "/profile", label: "Profile", icon: CircleUserRound },
+  ];
 
   return (
     <>

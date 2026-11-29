@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/auth/roles";
 
-export type Profile = { id: string; fullName: string; role: Role };
+export type Profile = { id: string; fullName: string; role: Role; isShared: boolean };
 
 // The logged-in person's profile, or null if not logged in / no profile.
 // Reads cookies, so callers must sit behind a <Suspense> boundary.
@@ -19,12 +19,12 @@ export const getCurrentProfile = cache(async function getCurrentProfile(): Promi
 
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, role")
+      .select("id, full_name, role, is_shared")
       .eq("id", userId)
       .maybeSingle();
     if (error || !data) return null;
 
-    return { id: data.id, fullName: data.full_name, role: data.role as Role };
+    return { id: data.id, fullName: data.full_name, role: data.role as Role, isShared: Boolean(data.is_shared) };
   } catch {
     return null;
   }

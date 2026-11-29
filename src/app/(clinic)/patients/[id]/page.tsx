@@ -13,6 +13,8 @@ import { ageLabel, fullName } from "@/lib/patients/patient";
 import { PRIVACY_NOTICE_VERSION } from "@/lib/patients/privacy-notice";
 import { getPatientVisits } from "@/lib/queue/data";
 import { VisitList } from "@/components/patients/visit-list";
+import { getCurrentProfile } from "@/lib/auth/profile";
+import { clinicalChartTabs } from "./clinical-tabs";
 
 export const metadata: Metadata = { title: "Patient chart · DDO Healthcare Clinic" };
 
@@ -33,7 +35,9 @@ async function Chart({ params }: Pick<PageProps<"/patients/[id]">, "params">) {
   const { id } = await params;
   const p = await getPatient(id);
   if (!p) notFound();
-  const [files, visits] = await Promise.all([signedUrls([p.photo_path]), getPatientVisits(p.id)]);
+  const [files, visits, profile] = await Promise.all([signedUrls([p.photo_path]), getPatientVisits(p.id), getCurrentProfile()]);
+  const isClinician = profile?.role === "admin" || profile?.role === "doctor";
+  const clinicalTabs = isClinician ? await clinicalChartTabs(p.id) : [];
   const consentOutdated = p.consent_status === "signed" && p.consent_notice_version !== PRIVACY_NOTICE_VERSION;
 
   return (
@@ -70,6 +74,7 @@ async function Chart({ params }: Pick<PageProps<"/patients/[id]">, "params">) {
         tabs={[
           { key: "summary", label: "Summary", content: <Summary p={p} /> },
           { key: "visits", label: `Visits (${visits.length})`, content: <VisitList visits={visits} /> },
+          ...clinicalTabs,
         ]}
       />
     </>

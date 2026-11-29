@@ -16,6 +16,9 @@ Things to do before the first real patient is registered.
 -- remove everything recorded for the test patients, then the patients
 with t as (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'))
   delete from public.queue_log where visit_id in (select v.id from public.visits v join t on v.patient_id = t.id);
+delete from public.consult_docs where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
+delete from public.consults where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
+delete from public.patient_histories where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
 delete from public.visit_files where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
 delete from public.visits where patient_id in (select id from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST'));
 delete from public.patients where last_name in ('ZZ-RLS-TEST', 'ZZ-TEST');
@@ -25,6 +28,10 @@ alter sequence public.patient_no_seq restart with 1;
   Their files stay in Storage → `patient-files` → `patients/…`; delete those folders there too.
   After this, `npm run test:rls` will create one test patient again — so run it before the
   clean-up, not after (or repeat the clean-up).
+
+## Test doctor
+- [ ] Settings → Doctors: untick Active on "ZZ Test Admin" (made by the automatic tests), or delete it in SQL Editor
+      after deleting the test patients: `delete from public.consult_docs where patient_id in (...)`, then consults, then the doctor.
 
 ## Accounts
 - [ ] Real accounts made for Dr. Ocampo (admin), Dr. Mavinta (doctor), staff, guest doctor.

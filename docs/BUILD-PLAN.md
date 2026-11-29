@@ -14,7 +14,7 @@ Waiting / In consult / Done with a teal "Now serving" card; dashboard tiles).
 - [x] 2A — patients: register, photo, consent, search, chart, edit (live)
 - [x] 2B — visits + queue: check-in (chief complaint, priority, urgent), vitals, result uploads,
       queue screen (Now serving, Call next, No answer, reorder with reason), clinic hours settings
-- [ ] 3 — consult: history, SOAP/PE, ICD-10 (favourites + search + custom), prescriptions
+- [x] 3 — consult: history, SOAP/PE, ICD-10 (favourites + search + custom), prescriptions
       (clinic drug list, repeat last Rx), lab/imaging requests, referrals (hospital, specialist),
       medical certificate, follow-up date; doctor profile (PRC, PTR, S2, specialty, signature);
       cover-doctor picker for the guest account; print templates (Rx half-short, request,
