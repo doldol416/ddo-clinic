@@ -98,7 +98,8 @@ export async function saveHistory(patientId: string, input: HistoryInput): Promi
 // ---------- Documents (Rx, requests, referrals, certificates) ----------
 const KINDS: DocKind[] = ["rx", "request", "referral_hospital", "referral_specialist", "certificate"];
 
-export async function saveDoc(visitId: string, kind: DocKind, content: Record<string, unknown>, docId?: string): Promise<Result> {
+// Documents are write-once: to change one, cancel it and issue a new one.
+export async function saveDoc(visitId: string, kind: DocKind, content: Record<string, unknown>): Promise<Result> {
   if (!KINDS.includes(kind)) return { ok: false, error: "Unknown document." };
   const patientId = await visitPatient(visitId);
   if (!patientId) return { ok: false, error: "Visit not found." };
@@ -112,10 +113,10 @@ export async function saveDoc(visitId: string, kind: DocKind, content: Record<st
     if (items.some((i) => !(i as { generic?: string }).generic?.trim())) return { ok: false, error: "Every medicine needs a generic name." };
   }
   const supabase = await createClient();
-  const { data, error } =
-    docId && UUID.test(docId)
-      ? await supabase.from("consult_docs").update({ content, doctor_id: doc.id }).eq("id", docId).eq("voided", false).select("id")
-      : await supabase.from("consult_docs").insert({ visit_id: visitId, patient_id: patientId, doctor_id: doc.id, kind, content }).select("id");
+  const { data, error } = await supabase
+    .from("consult_docs")
+    .insert({ visit_id: visitId, patient_id: patientId, doctor_id: doc.id, kind, content })
+    .select("id");
   if (error || !data?.length) return { ok: false, error: NET };
   revalidatePath(`/visits/${visitId}`);
   revalidatePath(`/patients/${patientId}`);

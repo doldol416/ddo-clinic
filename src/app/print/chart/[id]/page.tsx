@@ -41,9 +41,6 @@ async function Chart({ params }: Pick<PageProps<"/print/chart/[id]">, "params">)
   ]);
   await logAudit("print", "patient", p.id, p.id, "full chart copy");
   const dr = (id: string | null) => doctors.find((d) => d.id === id)?.full_name;
-  const H = ({ children }: { children: React.ReactNode }) => (
-    <h2 className="mt-3 mb-1 border-b border-[#127D78] text-[13px] font-bold text-[#127D78] uppercase">{children}</h2>
-  );
 
   return (
     <PrintFrame paper="short" clinic={clinic} doctor={null} signatureUrl={null} backHref={`/patients/${p.id}`} printedAt={printedNow()}>
@@ -126,4 +123,8 @@ async function Chart({ params }: Pick<PageProps<"/print/chart/[id]">, "params">)
       })}
     </PrintFrame>
   );
+}
+
+function H({ children }: { children: React.ReactNode }) {
+  return <h2 className="mt-3 mb-1 border-b border-[#127D78] text-[13px] font-bold text-[#127D78] uppercase">{children}</h2>;
 }

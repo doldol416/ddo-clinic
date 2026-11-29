@@ -78,7 +78,9 @@ export function queueStats(visits: { checked_in_at: string; called_at: string | 
 
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   const cell = (v: string | number | null | undefined) => {
-    const s = v == null ? "" : String(v);
+    let s = v == null ? "" : String(v);
+    // Excel would run text starting with = + - @ as a formula: make it plain text.
+    if (typeof v === "string" && /^[=+\-@]/.test(s)) s = `'${s}`;
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

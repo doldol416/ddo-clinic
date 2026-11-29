@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ReasonDialog } from "@/components/ui/reason-dialog";
 import { cn } from "@/lib/utils";
-import { METHOD_LABEL, billStatus, computeBill, peso, type DiscountType, type PayMethod } from "@/lib/billing/billing";
+import { METHOD_LABEL, billStatus, computeBill, parseMoney, peso, type DiscountType, type PayMethod } from "@/lib/billing/billing";
 import type { Bill } from "@/lib/billing/data";
 import type { Doctor } from "@/lib/consult/data";
 import { addPayment, saveBill, voidPayment } from "@/app/(clinic)/billing/actions";
@@ -53,11 +53,11 @@ export function BillForm({
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const calc = computeBill({
-    pf: Number(b.professional_fee) || 0,
-    clinicFee: Number(b.clinic_fee) || 0,
-    others: others.map((o) => ({ desc: o.desc, amount: Number(o.amount) || 0 })),
+    pf: parseMoney(b.professional_fee) || 0,
+    clinicFee: parseMoney(b.clinic_fee) || 0,
+    others: others.map((o) => ({ desc: o.desc, amount: parseMoney(o.amount) || 0 })),
     discountType: b.discount_type,
-    otherDiscount: Number(b.other_discount) || 0,
+    otherDiscount: parseMoney(b.other_discount) || 0,
   });
 
   return (
@@ -147,7 +147,8 @@ export function BillForm({
         <Button type="submit" size="lg" disabled={busy || !ready}>{busy ? "Saving…" : bill ? "Update fees" : "Save fees"}</Button>
       </form>
 
-      {bill && <Payments bill={bill} />}
+      {/* key: start fresh (amount = new balance) after each payment */}
+      {bill && <Payments key={`${bill.id}-${bill.payments.length}-${bill.total}`} bill={bill} />}
     </div>
   );
 }

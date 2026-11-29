@@ -65,3 +65,9 @@ export function bookedSortKey(apptDate: string, apptTime: string, arrivedAt: Dat
   if (Number.isNaN(slot)) return null;
   return arrivedAt.getTime() <= slot + 15 * 60_000 ? slot / 1000 : null;
 }
+
+// "₱1,250.50" -> 1250.5 ; "" -> 0 ; nonsense -> NaN
+export function parseMoney(s: string | number): number {
+  const t = String(s ?? "").replace(/[₱,\s]/g, "");
+  return t === "" ? 0 : Number(t);
+}

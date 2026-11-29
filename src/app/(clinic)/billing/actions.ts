@@ -56,6 +56,7 @@ export async function saveBill(visitId: string, input: BillInput): Promise<Resul
     notes: input.notes?.trim() || null,
   };
   const { data, error } = await supabase.from("bills").upsert(row, { onConflict: "visit_id" }).select("id");
+  if (error?.code === "23514") return { ok: false, error: error.message };
   if (error || !data?.length) return { ok: false, error: NET };
   refresh(visitId, visit.patient_id);
   return { ok: true, id: data[0].id };
@@ -77,6 +78,8 @@ export async function addPayment(billId: string, input: { amount: string; method
     return { ok: false, error: `That is more than the balance (₱${before.balance.toFixed(2)}). For cash, type the amount due and give change.` };
   }
   const { error } = await supabase.from("payments").insert({ bill_id: billId, amount, method: input.method, reference: ref });
+  // The database refuses payments above the balance (e.g. a double tap): say so plainly.
+  if (error?.code === "23514") return { ok: false, error: error.message };
   if (error) return { ok: false, error: NET };
 
   let message = "Payment recorded.";

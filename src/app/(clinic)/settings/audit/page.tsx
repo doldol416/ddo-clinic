@@ -46,7 +46,6 @@ async function Content({ searchParams }: Pick<PageProps<"/settings/audit">, "sea
           <h2 className="text-lg font-bold">Backup</h2>
           <p>Download a copy of all clinic records (one file). Keep it somewhere safe — it contains patient data.</p>
         </div>
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a file download, not a page */}
         <a href="/api/export/backup" download className="flex h-12 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-white">
           <Download className="size-5" aria-hidden /> Download backup
         </a>

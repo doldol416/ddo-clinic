@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import type { Diagnosis, DocKind } from "./consult";
 
-export const COVER_COOKIE = "ddo_cover_doctor";
+import { COVER_COOKIE } from "./cover-cookie";
+export { COVER_COOKIE };
 
 export type Doctor = {
   id: string;

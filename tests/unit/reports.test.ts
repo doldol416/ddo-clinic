@@ -62,3 +62,6 @@ test("queueStats: average wait from check-in to being called, and no-shows", () 
 
 test("toCsv quotes commas, quotes and new lines", () =>
   expect(toCsv([["Name", "Note"], ["Dela Cruz, Juan", 'said "hi"\nok']])).toBe('Name,Note\r\n"Dela Cruz, Juan","said ""hi""\nok"\r\n'));
+
+test("toCsv stops cells from running as spreadsheet formulas", () =>
+  expect(toCsv([["=HYPERLINK(\"x\")", "+1", "-2", "@x", "ok"]])).toBe('"\'=HYPERLINK(""x"")",\'+1,\'-2,\'@x,ok\r\n'));

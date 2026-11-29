@@ -19,10 +19,11 @@ export const getCurrentProfile = cache(async function getCurrentProfile(): Promi
 
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, full_name, role, is_shared")
+      .select("id, full_name, role, is_shared, active")
       .eq("id", userId)
       .maybeSingle();
-    if (error || !data) return null;
+    // A switched-off account is treated like no account ("no role yet" screen).
+    if (error || !data || data.active === false) return null;
 
     return { id: data.id, fullName: data.full_name, role: data.role as Role, isShared: Boolean(data.is_shared) };
   } catch {

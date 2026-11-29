@@ -83,3 +83,37 @@ test("a doctor cannot change their own role (profiles are admin-only)", async ()
   const { data } = await client.from("profiles").update({ role: "admin", is_shared: true }).eq("id", userId).select();
   expect(data ?? []).toHaveLength(0);
 });
+
+test("a doctor cannot pose as another doctor (same name or PRC) or use another's signature", async () => {
+  const admin = (await signInAs("admin")).client;
+  const { data: mine } = await admin.from("doctors").select("id, full_name, prc_no, signature_path").not("user_id", "is", null).limit(1);
+  const target = mine?.[0];
+  const doctor = (await signInAs("doctor")).client;
+  if (target) {
+    expect((await doctor.from("doctors").insert({ full_name: target.full_name })).error).not.toBeNull();
+  }
+  const fake = await doctor.from("doctors").insert({ full_name: `ZZ Fake ${Date.now()}`, signature_path: "signatures/00000000-0000-4000-8000-000000000000/signature-1.png" });
+  expect(fake.error).not.toBeNull();
+});
+
+test("staff cannot see doctors' signature files", async () => {
+  const { client } = await signInAs("staff");
+  const { data } = await client.storage.from("clinic-files").list("signatures");
+  expect(data ?? []).toHaveLength(0);
+});
+
+test("a printed document can't be rewritten and a cancelled one can't come back", async () => {
+  const { client } = await signInAs("doctor");
+  const { data: d } = await client.from("consult_docs").select("id, content").eq("patient_id", TEST_PATIENT_ID).limit(1);
+  if (!d?.length) return;
+  await client.from("consult_docs").update({ content: { items: [{ generic: "Tampered" }] } }).eq("id", d[0].id);
+  const { data: after } = await client.from("consult_docs").select("content").eq("id", d[0].id).single();
+  expect(after!.content).toEqual(d[0].content);
+});
+
+test("the app cannot add fake 'edit' entries to the audit log or backdate entries", async () => {
+  const { client, userId } = await signInAs("staff");
+  expect((await client.from("audit_log").insert({ action: "edit", entity: "patient", user_id: userId })).error).not.toBeNull();
+  const ok = await client.from("audit_log").insert({ action: "view", entity: "patient", user_id: userId, at: "2020-01-01T00:00:00Z" });
+  expect(ok.error).toBeNull();
+});

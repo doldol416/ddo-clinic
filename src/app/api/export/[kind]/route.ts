@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { logAudit } from "@/lib/audit";
 import { toCsv } from "@/lib/reports/reports";
-import { loadReport } from "@/lib/reports/data";
+import { fetchAll, loadReport } from "@/lib/reports/data";
 import { manilaDate } from "@/lib/patients/patient";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,23 +43,28 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/export/[
     // Fields PhilHealth YAKAP collects, to move to a certified EMR later (SPEC).
     if (profile.role !== "admin") return new NextResponse("Not allowed", { status: 403 });
     await logAudit("export", "report", null, null, `YAKAP ${from}..${to}`);
-    const { data } = await supabase
-      .from("visits")
-      .select(
+    const data = await fetchAll<Record<string, unknown>>((a, b) =>
+      supabase
+        .from("visits")
+        .select(
         "visit_date, chief_complaint, bp_systolic, bp_diastolic, heart_rate, resp_rate, temp_c, spo2, weight_kg, height_cm, patients(patient_no, last_name, first_name, middle_name, suffix, sex, birthdate, address, contact_number, philhealth_no, philhealth_type), consults(diagnoses)",
       )
-      .gte("visit_date", from)
-      .lte("visit_date", to)
-      .neq("status", "cancelled")
-      .order("visit_date")
-      .limit(20000);
+        .gte("visit_date", from)
+        .lte("visit_date", to)
+        .neq("status", "cancelled")
+        .order("visit_date")
+        .order("id")
+        .range(a, b) as unknown as PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }>,
+    );
     const rows = [[
       "Visit date", "Patient no.", "Last name", "First name", "Middle name", "Suffix", "Sex", "Birthdate", "Address", "Contact",
       "PhilHealth no.", "Membership", "Chief complaint", "BP", "HR", "RR", "Temp", "SpO2", "Weight kg", "Height cm", "ICD-10 codes", "Diagnoses",
     ]];
-    for (const v of data ?? []) {
+    for (const v of data as Record<string, any>[]) { // eslint-disable-line @typescript-eslint/no-explicit-any
       const p = v.patients as unknown as Record<string, string | null>;
-      const c = (v.consults as unknown as { diagnoses: { code: string; name: string }[] }[] | null)?.[0];
+      // one consult per visit: the database returns it as a single record (or a list on older setups)
+      const cc = v.consults as { diagnoses: { code: string; name: string }[] } | { diagnoses: { code: string; name: string }[] }[] | null;
+      const c = Array.isArray(cc) ? cc[0] : cc;
       const dx = c?.diagnoses ?? [];
       rows.push([
         v.visit_date, p.patient_no, p.last_name, p.first_name, p.middle_name, p.suffix, p.sex, p.birthdate, p.address, p.contact_number,

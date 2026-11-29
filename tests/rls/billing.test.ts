@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { newClient, signInAs, TEST_PATIENT, TEST_PATIENT_ID } from "./helpers";
 
-async function billForTestVisit() {
+async function billForTestVisit(total = 0) {
   const { client } = await signInAs("staff");
   await client.from("patients").insert(TEST_PATIENT);
   const { data: v } = await client
@@ -13,7 +13,7 @@ async function billForTestVisit() {
   await client.from("visits").update({ status: "cancelled" }).eq("id", v!.id);
   const { data: bill, error } = await client
     .from("bills")
-    .insert({ visit_id: v!.id, patient_id: TEST_PATIENT_ID, professional_fee: 0, clinic_fee: 0, total: 0 }) // free: never shows as unpaid
+    .insert({ visit_id: v!.id, patient_id: TEST_PATIENT_ID, professional_fee: total, clinic_fee: 0, total })
     .select("id, slip_no")
     .single();
   expect(error).toBeNull();
@@ -28,12 +28,13 @@ test("logged-out visitor sees no bills, payments or appointments", async () => {
 });
 
 test("staff can make a bill (with a slip number) and record a payment", async () => {
-  const { client, bill } = await billForTestVisit();
+  const { client, bill } = await billForTestVisit(2);
   expect(bill.slip_no).toBeGreaterThan(0);
   const { data: p, error } = await client.from("payments").insert({ bill_id: bill.id, amount: 2, method: "cash" }).select("id").single();
   expect(error).toBeNull();
   // cancel it so test money never shows in collections
   await client.from("payments").update({ voided: true, void_reason: "RLS check" }).eq("id", p!.id);
+  await client.from("bills").update({ professional_fee: 0, total: 0 }).eq("id", bill.id); // never shows as unpaid
 });
 
 test("GCash and bank payments need a reference number", async () => {
@@ -42,13 +43,14 @@ test("GCash and bank payments need a reference number", async () => {
 });
 
 test("a payment can't be changed — only cancelled with a reason", async () => {
-  const { client, bill } = await billForTestVisit();
+  const { client, bill } = await billForTestVisit(2);
   const { data: p } = await client.from("payments").insert({ bill_id: bill.id, amount: 2, method: "cash" }).select("id").single();
   await client.from("payments").update({ amount: 999 }).eq("id", p!.id);
   const { data: same } = await client.from("payments").select("amount").eq("id", p!.id).single();
   expect(Number(same!.amount)).toBe(2);
   expect((await client.from("payments").update({ voided: true }).eq("id", p!.id)).error).not.toBeNull();
   expect((await client.from("payments").update({ voided: true, void_reason: "RLS check" }).eq("id", p!.id)).error).toBeNull();
+  await client.from("bills").update({ professional_fee: 0, total: 0 }).eq("id", bill.id);
 });
 
 test("nobody can delete bills or payments", async () => {
@@ -66,4 +68,15 @@ test("staff can book an appointment for someone not registered yet", async () =>
     .select("id");
   expect(error).toBeNull();
   expect(data).toHaveLength(1);
+});
+
+test("payments can never add up to more than the bill (double tap)", async () => {
+  const { client, bill } = await billForTestVisit(2);
+  const a = await client.from("payments").insert({ bill_id: bill.id, amount: 2, method: "cash" }).select("id").single();
+  expect(a.error).toBeNull();
+  expect((await client.from("payments").insert({ bill_id: bill.id, amount: 2, method: "cash" })).error).not.toBeNull();
+  // a bill can't be lowered below what was paid
+  expect((await client.from("bills").update({ total: 1 }).eq("id", bill.id)).error).not.toBeNull();
+  await client.from("payments").update({ voided: true, void_reason: "RLS check" }).eq("id", a.data!.id);
+  await client.from("bills").update({ professional_fee: 0, total: 0 }).eq("id", bill.id);
 });

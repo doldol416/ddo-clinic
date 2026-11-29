@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ageYears, manilaDate } from "@/lib/patients/patient";
 import { getClinicSettings } from "@/lib/queue/data";
+import { getCurrentProfile } from "@/lib/auth/profile";
 import { bookedSortKey } from "@/lib/billing/billing";
 import {
   CALLS_BEFORE_END_OF_LINE,
@@ -88,6 +89,7 @@ export async function checkIn(input: {
     .insert({ patient_id: input.patientId, chief_complaint: cc, priority_reason: reason, urgent: input.urgent })
     .select("id")
     .single();
+  if (error?.code === "23505") return { ok: false, error: "This patient is already in today's queue." };
   if (error || !data) return { ok: false, error: NET };
   if (override) await log(data.id, "check_in_override", override);
 
@@ -185,7 +187,7 @@ export async function callNext(): Promise<ActionResult> {
   if (q.inConsult.length) return { ok: false, error: "Finish the patient in consult first (tap “Done with consult”)." };
   const next = nextToCall(q.waiting);
   if (!next) return { ok: false, error: "No patient is ready yet. Vitals must be taken first (except urgent patients)." };
-  return callPatient(next.id, auth?.claims?.sub ?? null);
+  return callPatient(next.id, await callerIfDoctor(auth?.claims?.sub));
 }
 
 export async function callThis(visitId: string): Promise<ActionResult> {
@@ -194,7 +196,13 @@ export async function callThis(visitId: string): Promise<ActionResult> {
   const { data: auth } = await supabase.auth.getClaims();
   const q = orderQueue(await todayVisits(), Date.now());
   if (q.inConsult.length) return { ok: false, error: "Finish the patient in consult first (tap “Done with consult”)." };
-  return callPatient(visitId, auth?.claims?.sub ?? null);
+  return callPatient(visitId, await callerIfDoctor(auth?.claims?.sub));
+}
+
+// Staff may call a patient in for the doctor; only doctors are recorded as "called by".
+async function callerIfDoctor(userId: string | undefined): Promise<string | null> {
+  const profile = await getCurrentProfile();
+  return userId && (profile?.role === "admin" || profile?.role === "doctor") ? userId : null;
 }
 
 async function callPatient(visitId: string, doctorId: string | null): Promise<ActionResult> {
@@ -218,10 +226,11 @@ export async function noAnswer(visitId: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { data: v } = await supabase
     .from("visits")
-    .select("call_count, first_called_at, vitals_at")
+    .select("status, call_count, first_called_at, vitals_at")
     .eq("id", visitId)
     .maybeSingle();
   if (!v) return { ok: false, error: "Visit not found." };
+  if (v.status !== "in_consult") return { ok: false, error: "This patient is no longer being called. The screen will refresh." };
   const calls = v.call_count + 1;
   const row: Record<string, unknown> = {
     status: v.vitals_at ? "ready" : "waiting",
@@ -231,7 +240,15 @@ export async function noAnswer(visitId: string): Promise<ActionResult> {
     doctor_id: null,
   };
   if (calls >= CALLS_BEFORE_END_OF_LINE) row.sort_key = Date.now() / 1000; // end of their group
-  const { error } = await supabase.from("visits").update(row).eq("id", visitId);
+  // Only if nobody changed it meanwhile (two taps or two devices count once).
+  const { data: changed, error } = await supabase
+    .from("visits")
+    .update(row)
+    .eq("id", visitId)
+    .eq("status", "in_consult")
+    .eq("call_count", v.call_count)
+    .select("id");
+  if (!error && !changed?.length) return { ok: false, error: "This patient was already updated. The screen will refresh." };
   if (error) return { ok: false, error: NET };
   await log(visitId, "no_answer", `call ${calls}`);
   done();

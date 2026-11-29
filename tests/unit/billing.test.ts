@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { billStatus, bookedSortKey, computeBill, slotTimes, totalsByMethod, peso } from "@/lib/billing/billing";
+import { billStatus, bookedSortKey, computeBill, parseMoney, slotTimes, totalsByMethod, peso } from "@/lib/billing/billing";
 
 describe("computeBill", () => {
   test("PF + clinic fee + other items", () =>
@@ -58,4 +58,11 @@ describe("bookedSortKey (booked patients keep their slot if on time)", () => {
   });
   test("more than 15 minutes late: waits as a walk-in", () =>
     expect(bookedSortKey("2026-11-30", "10:00", new Date("2026-11-30T10:16:00+08:00"))).toBeNull());
+});
+
+test("parseMoney accepts commas and the peso sign", () => {
+  expect(parseMoney("1,000")).toBe(1000);
+  expect(parseMoney("₱ 1,250.50")).toBe(1250.5);
+  expect(parseMoney("")).toBe(0);
+  expect(parseMoney("abc")).toBeNaN();
 });
